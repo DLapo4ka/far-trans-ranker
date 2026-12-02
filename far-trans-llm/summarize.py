@@ -9,6 +9,8 @@ parser.add_argument("--data-dir", type=Path,
                     help="FAR-Trans data directory (contains transactions.csv); needed for the truth-based section")
 parser.add_argument("--starter-dir", type=Path,
                     default=Path(__file__).resolve().parent.parent / "far-trans")
+parser.add_argument("--compare", metavar="DIR",
+                    help="second completed run directory to diff against")
 args = parser.parse_args()
 d = args.d
 
@@ -158,3 +160,55 @@ else:
         print(f"  {uid}  truly_purchased={len(relevant)}  "
               f"llmrank_best={show(llm_rank)}  candidate_best={show(cand_rank)}  {verdict}")
     print("summary:", ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) or "no future-purchase users")
+
+
+def load_run_summary(run_dir):
+    """Load metrics, fallback error counts and llmrank lists from one run."""
+    run_dir = Path(run_dir)
+    metrics = json.load(open(run_dir / "metrics.json")) if (run_dir / "metrics.json").exists() else {}
+    errors, fallbacks = Counter(), 0
+    responses_path = run_dir / "final_responses.jsonl"
+    if responses_path.exists():
+        responses = [json.loads(line) for line in open(responses_path) if line.strip()]
+        invalids = [r for r in responses if r.get("fallback")]
+        fallbacks = len(invalids)
+        errors = Counter(r.get("error") or "unknown" for r in invalids)
+    llm = defaultdict(dict)
+    predictions_path = run_dir / "predictions.csv"
+    if predictions_path.exists():
+        for row in csv.DictReader(open(predictions_path)):
+            if row["method"] == "llmrank":
+                llm[row["user_id"]][int(row["rank"])] = row["ISIN"]
+    return metrics, errors, fallbacks, {
+        u: [isin for _, isin in sorted(v.items())] for u, v in llm.items()
+    }
+
+
+if args.compare:
+    print(f"\n== diff: {args.compare} minus {d} ==")
+    other_metrics, other_errors, other_fallbacks, other_llm = load_run_summary(args.compare)
+    base_metrics, base_errors, base_fallbacks, _ = load_run_summary(d)
+
+    print("per-method nDCG@10 delta:")
+    for name in sorted(set(base_metrics) | set(other_metrics)):
+        base_value = base_metrics.get(name, {}).get("ndcg_at_10")
+        other_value = other_metrics.get(name, {}).get("ndcg_at_10")
+        if base_value is None:
+            print(f"  {name}: only in compare ({other_value:.4f})")
+        elif other_value is None:
+            print(f"  {name}: only in base ({base_value:.4f})")
+        else:
+            print(f"  {name}: {other_value - base_value:+.4f}")
+
+    print("invalid/fallback delta by error type:")
+    for error in sorted(set(base_errors) | set(other_errors)):
+        base_count, other_count = base_errors.get(error, 0), other_errors.get(error, 0)
+        print(f"  {error}: {base_count} -> {other_count} ({other_count - base_count:+d})")
+    print(f"  total fallback users: {base_fallbacks} -> {other_fallbacks} "
+          f"({other_fallbacks - base_fallbacks:+d})")
+
+    users = sorted(set(a) | set(other_llm))
+    changed = [uid for uid in users if a.get(uid) != other_llm.get(uid)]
+    missing = sum(1 for uid in users if uid not in a or uid not in other_llm)
+    print(f"llmrank top-10 changed users: {len(changed)} / {len(users)}"
+          + (f" (including {missing} present in only one run)" if missing else ""))
