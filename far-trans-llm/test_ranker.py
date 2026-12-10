@@ -266,6 +266,19 @@ class ExecutionTests(unittest.TestCase):
                 self.assertEqual(predictions['llmrank'], IDS[:10])
             self.assertEqual(len(save.call_args.args[3]), 2)
 
+    def test_fallback_out_of_range_alias(self):
+        fake = FakeGenerator(json.dumps(['A51'] * 10))
+        with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results') as save:
+            metadata = ranker.run(self.args(directory, on_invalid='fallback'), self.bundle(), fake)
+            self.assertEqual(metadata['raw_invalid_count'], 2)
+            for predictions in save.call_args.args[2].values():
+                self.assertEqual(predictions['llmrank'], IDS[:10])
+            rows = [json.loads(line) for line in
+                    (Path(directory) / 'final_responses.jsonl').read_text().splitlines()]
+            self.assertEqual(len(rows), 2)
+            self.assertTrue(all(row['fallback'] for row in rows))
+            self.assertIn('Alias outside candidate set', rows[0]['error'])
+
     def test_repaired_outputs_reported(self):
         fake = FakeGenerator('```json\n' + json.dumps(ALIAS_CODES[:10]) + '\n```')
         with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results'):

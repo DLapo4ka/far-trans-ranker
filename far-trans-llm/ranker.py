@@ -174,22 +174,29 @@ def run(args, bundle, generator=None):
         aliases = candidate_aliases(presentation_ids(contexts[uid], args.shuffle_seed))
         record = {'user_id': uid, 'raw_response': None, 'parse_repaired': False,
                   'fallback': False, 'error': None}
+        ranking, error, response = None, None, None
         try:
             response = generator.generate(prompt, max_new_tokens=512)
             record['raw_response'] = response['text']
-            ranking, repaired = parse_ranking(response['text'], aliases)
-            record['parse_repaired'] = repaired
-            repair_count += int(repaired)
-            starter.validate_ranking(ranking, ids)
         except (ValueError, TypeError, KeyError, RuntimeError) as exc:
+            error = exc
+        if error is None:
+            try:
+                ranking, repaired = parse_ranking(response['text'], aliases)
+                record['parse_repaired'] = repaired
+                repair_count += int(repaired)
+                starter.validate_ranking(ranking, ids)
+            except Exception as exc:  # every parse/validation failure uses on-invalid
+                error = exc
+        if error is not None:
             invalid_count += 1
-            record['error'] = f'{type(exc).__name__}: {exc}'
+            record['error'] = f'{type(error).__name__}: {error}'
             record['fallback'] = args.on_invalid == 'fallback'
             failures.append(dict(record))
             if args.on_invalid == 'error':
                 record.update(raw_invalid_count=invalid_count, parse_repair_count=repair_count)
                 append_record(args.output_dir / 'ranker_responses.jsonl', record)
-                raise ValueError(f'{uid}: invalid ranker output: {exc}') from exc
+                raise ValueError(f'{uid}: invalid ranker output: {error}') from error
             ranking = ids[:10]
         record.update(raw_invalid_count=invalid_count, parse_repair_count=repair_count)
         append_record(args.output_dir / 'ranker_responses.jsonl', record)
