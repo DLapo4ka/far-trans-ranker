@@ -16,8 +16,9 @@ not accuracy. Negative and null results are reported as such.
 
 - `far-trans/` — classical starter: data loading, evaluation protocol, and the
   four baselines (popularity, CBF, latest buy, latest buy or sell).
-- `far-trans-llm/` — the LLM methods: the Ranker used in this study and an
-  optional Encoder. Every run writes generations, raw responses, parsed
+- `far-trans-llm/` — the LLM methods: the **Ranker** used in this study, plus
+  an optional Encoder provided by the course starter as a starting point (not
+  used in this study). Every run writes generations, raw responses, parsed
   rankings, per-user metrics and a run manifest. See the
   [primary guide](far-trans-llm/README.md),
   [method notes](far-trans-llm/METHOD_NOTES.md) and

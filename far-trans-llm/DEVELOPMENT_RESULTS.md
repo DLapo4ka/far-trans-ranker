@@ -4,6 +4,12 @@ These completed development experiments compare an Encoder and a Ranker with
 simple baselines. They are paper adaptations, not full reproductions.
 Improvement is not required for a useful comparison.
 
+**Provenance.** The runs below ship with the course starter as a reference
+implementation (packaged pilot, RTX 5070 Ti Laptop GPU); no new inference was
+performed for them here. This project builds on the **Ranker** arm only; the
+project's own ranker runs (M4 MacBook Air, MPS float16) and their ablation are
+reported in the paper and in `outputs/` artifacts.
+
 ## Results on the same 100 users
 
 Binary nDCG@10 is higher when purchased assets appear nearer the top.

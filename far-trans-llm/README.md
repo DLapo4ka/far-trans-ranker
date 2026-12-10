@@ -3,8 +3,8 @@
 This package provides two runnable open-weight LLM methods, **adaptations rather
 than full paper reproductions**, with the [starter](../far-trans/README.md)'s four
 baselines and evaluation unchanged. These are optional starting points: use the
-approach relevant to your research question, not necessarily both. Identify your
-own change and contribution; improvement over the baselines is not required.
+approach relevant to your research question, not necessarily both. This project
+uses the **Ranker** only; the Encoder ships unmodified as provided.
 
 - **Encoder:** paraphrase each asset's supplied attributes, combine original and
   generated text as separate TF-IDF views, then match assets to a user's past Buy
