@@ -1,10 +1,7 @@
-# From HW1 question to HW2 experiment
+# Method notes: questions, prompts, and formats
 
-Choose a clear question in HW1, then implement and evaluate it in HW2.
 These two methods are teaching adaptations, not full paper reproductions.
-Start with the [README](README.md) and [results](HW2_RESULTS.md) on GitHub.
-The optional [HTML handout](BASELINE_GUIDE.html) can be downloaded and opened
-locally; GitHub shows its source rather than rendering a page.
+Start with the [README](README.md) and [results](DEVELOPMENT_RESULTS.md) on GitHub.
 
 ## Encoder: enrich descriptions before matching
 
@@ -77,11 +74,10 @@ Validate ten distinct original candidate ISINs and use their returned order.
 Default invalid handling is `error`; explicit fallback uses the initial CBF order.
 Compare `llmrank` with `candidate_order_first10` on identical candidates.
 
-## Run, compare, submit
+## Run and compare
 
-Use [README](README.md) for commands and [results](HW2_RESULTS.md) for the matched
+Use [README](README.md) for commands and [results](DEVELOPMENT_RESULTS.md) for the matched
 100-user comparison. Keep all users, including empty truth and invalid-response fallbacks.
 Report baselines, both matched controls, failures, and costs; improvement is not mandatory.
-Submit an **individual PDF and original working session** under the unchanged guidelines.
 Paper links: [LLM-Rec](https://arxiv.org/abs/2307.15780) and
 [LLMRank](https://arxiv.org/abs/2305.08845).

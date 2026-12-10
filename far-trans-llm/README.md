@@ -16,13 +16,9 @@ own change and contribution; improvement over the baselines is not required.
   This adapts LLMRank's sequential/recency prompting, without ICL, bootstrapping,
   or multi-permutation aggregation.
 
-This README is the primary GitHub guide. Continue with [From HW1 to HW2](HW1_TO_HW2.md)
+This README is the primary GitHub guide. Continue with [Method notes](METHOD_NOTES.md)
 for questions, exact prompts, input/output formats, and paper references, and
-[HW2 results](HW2_RESULTS.md) for the seven-method aggregate comparison.
-The optional [HTML handout](BASELINE_GUIDE.html) must be downloaded and opened
-locally; GitHub displays its source, not a rendered page. No GitHub Pages hosting
-is assumed. Its Markdown companion links are plain text files when opened locally;
-read them on GitHub or with a Markdown viewer.
+[Development results](DEVELOPMENT_RESULTS.md) for the seven-method aggregate comparison.
 
 ## Dependencies and offline behavior
 
@@ -146,11 +142,12 @@ can reuse compatible cache entries; no automatic retry occurs. Completed encoder
 result directories are rejected: choose a fresh directory for a new benchmark.
 Preserve failure evidence rather than overwriting previous logs.
 
-## Completed 100-user HW2 implementation
+## Completed development runs
 
-[HW2 results](HW2_RESULTS.md) records the existing completed teaching runs, their
-seven-method four-decimal aggregate table, cache-aware timing caveat, and
-limitations. The cohort retains 11 nonempty-truth and 89 empty-truth users.
-Ranker results include 22/100 invalid-response fallbacks. This is a ready HW2
-implementation, **not evidence of strong LLM superiority**; honest negative results
-are valid. No new inference was performed to package this distribution.
+[Development results](DEVELOPMENT_RESULTS.md) records the existing completed
+development runs, their seven-method four-decimal aggregate table, cache-aware
+timing caveat, and limitations. The cohort retains 11 nonempty-truth and 89
+empty-truth users. Ranker results include 22/100 invalid-response fallbacks.
+This is a ready reference implementation, **not evidence of strong LLM
+superiority**; honest negative results are valid. No new inference was
+performed to package this distribution.

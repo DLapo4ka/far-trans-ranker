@@ -1,8 +1,8 @@
-# HW2 results: two FAR-Trans LLM adaptations
+# Development results: two FAR-Trans LLM adaptations
 
-These completed teaching experiments compare an Encoder and a Ranker with
+These completed development experiments compare an Encoder and a Ranker with
 simple baselines. They are paper adaptations, not full reproductions.
-Improvement is not required for a useful HW2 submission.
+Improvement is not required for a useful comparison.
 
 ## Results on the same 100 users
 
@@ -57,7 +57,7 @@ were not measured. See the README for pinned commands and optional dependencies.
 
 The Encoder adapts LLM-Rec paraphrasing with TF-IDF, not its trained model.
 The Ranker adapts LLMRank recency prompting without ICL or permutation aggregation.
-[From HW1 to HW2](HW1_TO_HW2.md) explains both prompts and how outputs are used.
+[Method notes](METHOD_NOTES.md) explains both prompts and how outputs are used.
 Use the [README](README.md) to continue on GitHub. The optional
 [HTML handout](BASELINE_GUIDE.html) is for download and local viewing; GitHub
 shows its source rather than rendering a page.
