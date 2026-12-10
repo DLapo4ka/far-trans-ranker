@@ -3,9 +3,14 @@
 These two methods are teaching adaptations, not full paper reproductions.
 Start with the [README](README.md) and [results](DEVELOPMENT_RESULTS.md) on GitHub.
 
-## Encoder: enrich descriptions before matching
+**Scope.** This project's research question and experiments concern the
+**Ranker** only (see the root [README](../README.md)). The Encoder section
+below is kept as reference documentation for the starter-provided baseline;
+it was not used in this project.
 
-### Research question
+## Encoder (starter-provided, not used in this project): enrich descriptions before matching
+
+### Example question for this method
 Does an LLM paraphrase improve recommendations over original-text TF-IDF CBF?
 Inspired by Lyu et al., *LLM-Rec* (Findings of NAACL 2024).
 This adapts basic paraphrasing and concatenation, not its text encoder/trained MLP.
