@@ -58,6 +58,4 @@ were not measured. See the README for pinned commands and optional dependencies.
 The Encoder adapts LLM-Rec paraphrasing with TF-IDF, not its trained model.
 The Ranker adapts LLMRank recency prompting without ICL or permutation aggregation.
 [Method notes](METHOD_NOTES.md) explains both prompts and how outputs are used.
-Use the [README](README.md) to continue on GitHub. The optional
-[HTML handout](BASELINE_GUIDE.html) is for download and local viewing; GitHub
-shows its source rather than rendering a page.
+Use the [README](README.md) to continue on GitHub.
