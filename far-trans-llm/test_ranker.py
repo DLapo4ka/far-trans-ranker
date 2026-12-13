@@ -134,6 +134,19 @@ class PromptTests(unittest.TestCase):
         self.assertIn('buy_count field', variant)
         self.assertIn('prior purchases higher', variant)
 
+    def test_pointwise_prompt_and_repeat_signal_compose(self):
+        pointwise = ranker.build_prompt(self.context, self.assets, {}, (), score_pointwise=True)
+        listwise = ranker.build_prompt(self.context, self.assets, {}, ())
+        self.assertNotEqual(pointwise, listwise)
+        self.assertIn('JSON object', pointwise)
+        self.assertIn('integer', pointwise)
+        self.assertNotIn('JSON array of exactly ten', pointwise)
+        self.assertEqual(pointwise.split('\n', 1)[1], listwise.split('\n', 1)[1])
+        combined = ranker.build_prompt(self.context, self.assets, {}, (),
+                                        score_pointwise=True, prompt_repeat_signal=True)
+        prefix, suffix = pointwise.split('\n', 1)
+        self.assertEqual(combined, prefix + ' ' + ranker.REPEAT_SIGNAL + '\n' + suffix)
+
     def test_default_prompt_matches_original(self):
         payload = {
             'cutoff_exclusive': '2021-06-01',
@@ -207,6 +220,27 @@ class ParsingTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ValueError):
                 ranker.parse_ranking(raw, ALIASES)
 
+    def test_pointwise_scores_sorted_and_invalid_default_zero(self):
+        scores = {alias: 0 for alias in ALIAS_CODES}
+        scores.update({'A01': 9, 'A02': 3, 'A05': 9, 'A11': 5, 'A12': 5,
+                       'A03': 11, 'A04': 'high', 'A06': True, 'ZZ': 10})
+        ranking, repaired = ranker.parse_scores(json.dumps(scores), ALIASES, IDS)
+        self.assertFalse(repaired)
+        self.assertEqual(ranking, [IDS[0], IDS[4], IDS[10], IDS[11], IDS[1],
+                                   IDS[2], IDS[3], IDS[5], IDS[6], IDS[7]])
+
+    def test_pointwise_ties_follow_original_candidate_order(self):
+        presentation = ranker.presentation_ids(fixture()[1], 42)
+        aliases = ranker.candidate_aliases(presentation)
+        self.assertNotEqual(presentation[:10], IDS[:10])
+        ranking, _ = ranker.parse_scores(json.dumps({a: 5 for a in aliases}), aliases, IDS)
+        self.assertEqual(ranking, IDS[:10])
+
+    def test_pointwise_malformed_object_raises(self):
+        for raw in ('not json', json.dumps(ALIAS_CODES[:10]), '```json\n{oops\n```'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                ranker.parse_scores(raw, ALIASES, IDS)
+
 
 class ExecutionTests(unittest.TestCase):
     def bundle(self):
@@ -223,7 +257,8 @@ class ExecutionTests(unittest.TestCase):
                                shuffle_seed=42, prepare_only=kwargs.get('prepare_only', False),
                                no_profile=kwargs.get('no_profile', False),
                                on_invalid=kwargs.get('on_invalid', 'error'),
-                               prompt_repeat_signal=kwargs.get('prompt_repeat_signal', False))
+                               prompt_repeat_signal=kwargs.get('prompt_repeat_signal', False),
+                               score_pointwise=kwargs.get('score_pointwise', False))
 
     def test_fake_success_coverage_baselines_no_mutation(self):
         bundle = self.bundle()
@@ -327,6 +362,34 @@ class ExecutionTests(unittest.TestCase):
             self.assertIn('profile_as_of_cutoff', ''.join(fake.prompts))
             save.assert_called_once()
 
+    def test_pointwise_valid_scores_sort_ranking(self):
+        presentation = ranker.presentation_ids(self.bundle()[4]['u'], 42)
+        aliases = {f'A{i:02d}': isin for i, isin in enumerate(presentation, 1)}
+        scores = {alias: 0 for alias in aliases}
+        scores.update({list(aliases)[0]: 10, list(aliases)[1]: 7})
+        fake = FakeGenerator(json.dumps(scores))
+        with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results') as save:
+            metadata = ranker.run(self.args(directory, score_pointwise=True), self.bundle(), fake)
+            self.assertEqual(metadata['raw_invalid_count'], 0)
+            predictions = save.call_args.args[2]
+            zeros = [isin for isin in IDS if isin not in (presentation[0], presentation[1])]
+            self.assertEqual(predictions['u']['llmrank'],
+                             [presentation[0], presentation[1]] + zeros[:8])
+            self.assertIn('JSON object', fake.prompts[0])
+
+    def test_pointwise_malformed_output_triggers_fallback(self):
+        fake = FakeGenerator('not json')
+        with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results') as save:
+            metadata = ranker.run(self.args(directory, score_pointwise=True, on_invalid='fallback'),
+                                  self.bundle(), fake)
+            self.assertEqual(metadata['raw_invalid_count'], 2)
+            for predictions in save.call_args.args[2].values():
+                self.assertEqual(predictions['llmrank'], IDS[:10])
+            rows = [json.loads(line) for line in
+                    (Path(directory) / 'final_responses.jsonl').read_text().splitlines()]
+            self.assertTrue(all(row['fallback'] for row in rows))
+            self.assertIn('Malformed JSON object', rows[0]['error'])
+
     def test_prompt_repeat_signal_reaches_generated_prompts(self):
         response = json.dumps(ALIAS_CODES[:10])
         with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results'):
@@ -347,6 +410,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertIn('--history-events', result.stdout)
         self.assertIn('--no-profile', result.stdout)
         self.assertIn('--prompt-repeat-signal', result.stdout)
+        self.assertIn('--score-pointwise', result.stdout)
 
 
 if __name__ == '__main__':
