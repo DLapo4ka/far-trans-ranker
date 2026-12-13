@@ -120,6 +120,20 @@ class PromptTests(unittest.TestCase):
         self.assertNotIn('from the profile or absent asset information', prompt)
         self.assertIn('from absent asset information', prompt)
 
+    def test_prompt_repeat_signal_variant_and_default_unchanged(self):
+        expected = ORIGINAL_PROMPT + json.dumps(
+            ranker.prompt_payload(self.context, self.assets, {}, ()),
+            ensure_ascii=False, sort_keys=True)
+        default = ranker.build_prompt(self.context, self.assets, {}, ())
+        self.assertEqual(default, expected)
+        variant = ranker.build_prompt(self.context, self.assets, {}, (),
+                                      prompt_repeat_signal=True)
+        prefix, suffix = default.split('\n', 1)
+        self.assertEqual(variant, prefix + ' ' + ranker.REPEAT_SIGNAL + '\n' + suffix)
+        self.assertIn('frequently repurchase assets', variant)
+        self.assertIn('buy_count field', variant)
+        self.assertIn('prior purchases higher', variant)
+
     def test_default_prompt_matches_original(self):
         payload = {
             'cutoff_exclusive': '2021-06-01',
@@ -208,7 +222,8 @@ class ExecutionTests(unittest.TestCase):
         return SimpleNamespace(output_dir=Path(directory), history_events=15,
                                shuffle_seed=42, prepare_only=kwargs.get('prepare_only', False),
                                no_profile=kwargs.get('no_profile', False),
-                               on_invalid=kwargs.get('on_invalid', 'error'))
+                               on_invalid=kwargs.get('on_invalid', 'error'),
+                               prompt_repeat_signal=kwargs.get('prompt_repeat_signal', False))
 
     def test_fake_success_coverage_baselines_no_mutation(self):
         bundle = self.bundle()
@@ -312,6 +327,17 @@ class ExecutionTests(unittest.TestCase):
             self.assertIn('profile_as_of_cutoff', ''.join(fake.prompts))
             save.assert_called_once()
 
+    def test_prompt_repeat_signal_reaches_generated_prompts(self):
+        response = json.dumps(ALIAS_CODES[:10])
+        with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results'):
+            default = FakeGenerator(response)
+            ranker.run(self.args(directory), self.bundle(), default)
+            self.assertNotIn('frequently repurchase assets', default.prompts[0])
+        with tempfile.TemporaryDirectory() as directory, patch.object(ranker.data_adapter, 'save_results'):
+            variant = FakeGenerator(response)
+            ranker.run(self.args(directory, prompt_repeat_signal=True), self.bundle(), variant)
+            self.assertIn('frequently repurchase assets', variant.prompts[0])
+
     def test_help_without_torch_import(self):
         script = "import runpy,sys; sys.modules['torch']=None; sys.argv=['ranker.py','--help']; runpy.run_path('ranker.py',run_name='__main__')"
         result = subprocess.run([sys.executable, '-c', script], cwd=Path(__file__).parent,
@@ -320,6 +346,7 @@ class ExecutionTests(unittest.TestCase):
         self.assertIn('--prepare-only', result.stdout)
         self.assertIn('--history-events', result.stdout)
         self.assertIn('--no-profile', result.stdout)
+        self.assertIn('--prompt-repeat-signal', result.stdout)
 
 
 if __name__ == '__main__':
