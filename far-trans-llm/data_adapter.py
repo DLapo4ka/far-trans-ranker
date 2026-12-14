@@ -17,6 +17,8 @@ def arguments(description):
     parser.add_argument('--cutoff', default='2021-06-01')
     parser.add_argument('--horizon-days', type=int, default=30)
     parser.add_argument('--max-users', type=int, default=100)
+    parser.add_argument('--users-file', type=Path,
+                        help='Use this ordered user list instead of --max-users')
     parser.add_argument('--candidate-count', type=int, default=50)
     parser.add_argument('--model', required=True, help='Local model directory or cached HF model ID')
     parser.add_argument('--revision', help='Pinned Hugging Face revision; use with a model ID')
@@ -35,7 +37,7 @@ def load(args):
     spec.loader.exec_module(starter)
     assets, profiles, history, truth, end, excluded = starter.load_data(
         args.data_dir, args.cutoff, args.horizon_days)
-    users = starter.select_users(profiles, history, 'warm', args.max_users, None)
+    users = starter.select_users(profiles, history, 'warm', args.max_users, args.users_file)
     features = {isin: starter.tokens(asset) for isin, asset in assets.items()}
     pop = starter.popularity_scores(history, assets)
     contexts, baseline = starter.contexts_for(users, assets, profiles, history, features,
