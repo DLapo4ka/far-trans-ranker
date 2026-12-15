@@ -8,6 +8,13 @@ Start with the [README](README.md) and [results](DEVELOPMENT_RESULTS.md) on GitH
 below is kept as reference documentation for the starter-provided baseline;
 it was not used in this project.
 
+**Output contract note.** The prompt shown below is the original ISIN-based
+listwise contract. The final submitted configuration replaces it with alias
+codes (A01–A50) parsed back to ISINs, a repeat-purchase instruction
+(`--prompt-repeat-signal`), and pointwise 0–10 scoring with tie-break by the
+original candidate order (`--score-pointwise`); see the root README for the
+exact flags and the paper for why each change was made.
+
 ## Encoder (starter-provided, not used in this project): enrich descriptions before matching
 
 ### Example question for this method

@@ -151,3 +151,11 @@ empty-truth users. Ranker results include 22/100 invalid-response fallbacks.
 This is a ready reference implementation, **not evidence of strong LLM
 superiority**; honest negative results are valid. No new inference was
 performed to package this distribution.
+
+## Project additions in this fork
+
+This fork extends the Ranker with: an A01–A50 alias output contract, an
+optional repeat-purchase instruction (`--prompt-repeat-signal`), an optional
+pointwise 0–10 scoring mode (`--score-pointwise`), a `--no-profile` ablation
+arm, and `--users-file` support for the official 433-user cohort. The exact
+official-run command and results are in the [root README](../README.md).
