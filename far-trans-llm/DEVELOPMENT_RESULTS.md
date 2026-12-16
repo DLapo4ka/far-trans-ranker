@@ -7,8 +7,9 @@ Improvement is not required for a useful comparison.
 **Provenance.** The runs below ship with the course starter as a reference
 implementation (packaged pilot, RTX 5070 Ti Laptop GPU); no new inference was
 performed for them here. This project builds on the **Ranker** arm only; the
-project's own ranker runs (M4 MacBook Air, MPS float16) and their ablation are
-reported in the paper and in `outputs/` artifacts.
+project's own ranker runs (M4 MacBook Air, MPS float16) and their ablation
+chain are reported in the last section of this file, in the paper, and in
+`outputs/` artifacts.
 
 ## Results on the same 100 users
 
@@ -65,3 +66,31 @@ The Encoder adapts LLM-Rec paraphrasing with TF-IDF, not its trained model.
 The Ranker adapts LLMRank recency prompting without ICL or permutation aggregation.
 [Method notes](METHOD_NOTES.md) explains both prompts and how outputs are used.
 Use the [README](README.md) to continue on GitHub.
+
+## This project's own ranker runs (ablation chain)
+
+Same development protocol (cutoff 2021-06-01 exclusive, 30-day Buy horizon, the
+same 100 users, binary nDCG@10, fallback-inclusive), run on an M4 MacBook Air
+(MPS, float16). Each row is a separate frozen run; each change builds on the
+previous one.
+
+| Configuration | All 100 users | Nonempty 11 users | Fallbacks |
+|---|---:|---:|---:|
+| Candidate order (= CBF control) | 0.0201 | 0.1827 | — |
+| LLMRank, ISIN listwise, no profile | 0.0201 | 0.1827 | 27/100 |
+| LLMRank, ISIN listwise, with profile | 0.0201 | 0.1827 | 23/100 |
+| LLMRank, alias contract (A01–A50) | 0.0130 | 0.1186 | 2/100 |
+| LLMRank, alias + repeat-purchase signal | 0.0189 | 0.1721 | 3/100 |
+| LLMRank, alias + repeat + pointwise scoring | 0.0203 | 0.1848 | 0/100 |
+
+Reading the chain: the supplied ISIN-based ranker shows no gain over the
+candidate order on this split; the profile ablation changes fallback frequency
+(27 → 23) but not the score; the alias contract alone lowers the score because
+it unmasks harmful permutations previously hidden behind fallbacks; the
+repeat-purchase instruction recovers most of the gap; pointwise scoring
+slightly exceeds the control with zero fallbacks. The last configuration was
+frozen and run once on the official 433-user protocol (mean nDCG@10 0.2105 vs
+0.1919 for the unchanged candidate order, +9.7%; 106/433 users served by the
+documented context-budget fallback). Exact commands and flags are in the root
+[README](../README.md); per-run artifacts live under `outputs/` (git-ignored,
+available on request).
